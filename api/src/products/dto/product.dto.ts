@@ -20,6 +20,13 @@ const emptyToUndefined = ({ value }: { value: unknown }) => {
   }
   return value;
 };
+/** Descripción: "" o null = borrarla (null); ausente = no enviada (PATCH la conserva). */
+const emptyToNull = ({ value }: { value: unknown }) => {
+  if (typeof value === 'string') {
+    return value.trim() === '' ? null : value.trim();
+  }
+  return value;
+};
 
 /**
  * Cuerpo de crear / editar producto. El campo `token` lo retira el guard antes de validar.
@@ -50,11 +57,11 @@ export class ProductBodyDto {
   @IsNotEmpty({ message: 'subCategoryCode es obligatorio' })
   subCategoryCode!: string;
 
-  @Transform(emptyToUndefined)
+  @Transform(emptyToNull)
   @IsOptional()
   @IsString({ message: 'upcDescription debe ser texto' })
   @MaxLength(500, { message: 'upcDescription admite máximo 500 caracteres' })
-  upcDescription?: string;
+  upcDescription?: string | null;
 
   @Transform(emptyToUndefined)
   @IsOptional()

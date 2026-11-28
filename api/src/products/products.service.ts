@@ -70,6 +70,53 @@ export class ProductsService {
     return toProductResponse(product);
   }
 
+  /**
+   * PUT (replace) y PATCH (merge). En ambos son obligatorios upcCode, categoryCode y
+   * subCategoryCode (CLAUDE.md: obligatorios en crear y editar).
+   * - upcDescription ausente: PUT la deja en null; PATCH conserva la actual.
+   * - dateAdded / addedBy ausentes: se conservan (son datos de creación).
+   * - updatedDate / modifiedBy ausentes: hora actual y usuario del JWT.
+   */
+  async update(
+    id: number,
+    dto: ProductBodyDto,
+    user: JwtPayload,
+    mode: 'replace' | 'merge',
+  ): Promise<ProductResponse> {
+    const current = await this.prisma.product.findUnique({ where: { id } });
+    if (!current) {
+      throw new NotFoundException(`El producto con id ${id} no existe`);
+    }
+    await this.assertSubCategoryInCategory(
+      dto.categoryCode,
+      dto.subCategoryCode,
+    );
+    const upcCode = BigInt(dto.upcCode);
+    await this.assertUpcAvailable(upcCode, dto.upcCode, id);
+
+    const description =
+      dto.upcDescription !== undefined
+        ? dto.upcDescription
+        : mode === 'replace'
+          ? null
+          : current.upcDescription;
+
+    const product = await this.prisma.product.update({
+      where: { id },
+      data: {
+        upcCode,
+        upcDescription: description,
+        categoryCode: dto.categoryCode,
+        subCategoryCode: dto.subCategoryCode,
+        dateAdded: toDate(dto.dateAdded) ?? current.dateAdded,
+        addedBy: dto.addedBy ?? current.addedBy,
+        updatedDate: toDate(dto.updatedDate) ?? nowSeconds(),
+        modifiedBy: dto.modifiedBy ?? user.username,
+      },
+    });
+    return toProductResponse(product);
+  }
+
   /** La subcategoría debe existir dentro de la categoría indicada; si no, 400. */
   private async assertSubCategoryInCategory(
     categoryCode: string,
