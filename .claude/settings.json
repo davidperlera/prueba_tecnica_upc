@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(**/.env.example)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.development)",
+      "Read(**/.env.production)",
+      "Edit(./.env)",
+      "Edit(**/.env)",
+      "Edit(**/.env.local)",
+      "Bash(cat .env)",
+      "Bash(cat ./.env)",
+      "Bash(cat api/.env)",
+      "Bash(cat web/.env.local)",
+      "Bash(type .env)",
+      "Bash(Get-Content .env)",
+      "Bash(more .env)",
+      "Bash(less .env)",
+      "Bash(head .env)",
+      "Bash(tail .env)",
+      "Bash(printenv)",
+      "Bash(env)",
+      "Bash(git add .env)",
+      "Bash(git add -A)",
+      "Bash(git add .)",
+      "Bash(git diff .env)",
+      "Bash(git show)"
+    ]
+  }
+}
