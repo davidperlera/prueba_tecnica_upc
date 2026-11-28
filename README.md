@@ -174,7 +174,6 @@ Respuesta del login: `{ "accessToken": "eyJhbGciOiJIUzI1NiIs..." }`. Con credenc
 ```json
 {
   "id": 1,
-  "sourceId": 1,
   "upcCode": "795106933306",
   "upcDescription": "Bebida Energizante Sin Azúcar 473ml Pack 6",
   "categoryCode": "BEB",
@@ -246,7 +245,7 @@ Formato de error: `{ "statusCode", "message", "error", "detail" }`.
 - **Obligatorios:** `upcCode`, `categoryCode` y `subCategoryCode` en crear y editar, tanto en PUT como en PATCH.
 - **Subcategoría que no es de la categoría:** 400.
 - **UPC repetido:** 409. Lo valida la API aunque el Front ya lo haya revisado.
-- **Auditoría (HU-02 #7).** El Front envía `dateAdded`, `addedBy`, `updatedDate` y `modifiedBy` tal como los muestra, y la API los guarda validando el formato ISO. Si vienen vacíos:
+- **Auditoría (HU-02 #7).** El Front envía siempre `dateAdded`, `addedBy`, `updatedDate` y `modifiedBy` (al crear se muestran en pantalla tal como se envían; al editar se envían sin mostrarse: se conserva el alta y la modificación toma la hora actual y el usuario de la sesión), y la API los guarda validando el formato ISO. Si vienen vacíos:
   - al crear se completan con la hora actual y el usuario del JWT;
   - al editar se conservan los datos de alta y la modificación toma la hora actual y el usuario del JWT.
 - **Permisos.** Se aplican **en la API** con guards globales: primero JWT y después roles. El Front solo oculta las opciones.

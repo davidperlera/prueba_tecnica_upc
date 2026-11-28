@@ -306,33 +306,37 @@ export function ProductForm({ mode, product }: Props) {
           </div>
         </div>
 
-        <div className="card-section">
-          <h2 className="card-title">Auditoría</h2>
-          <p className={styles.auditNote}>
-            Estos valores se envían a la API tal como se muestran (UTC).
-          </p>
-          <div className={styles.grid}>
-            <label className="field">
-              <span>DateAdded</span>
-              <input
-                value={audit.dateAdded ? formatUtc(audit.dateAdded) : "—"}
-                readOnly
-              />
-            </label>
-            <label className="field">
-              <span>AddedBy</span>
-              <input value={audit.addedBy || "—"} readOnly />
-            </label>
-            <label className="field">
-              <span>UpdatedDate</span>
-              <input value={formatUtc(audit.updatedDate)} readOnly />
-            </label>
-            <label className="field">
-              <span>ModifiedBy</span>
-              <input value={audit.modifiedBy} readOnly />
-            </label>
+        {/* La auditoría solo se muestra al crear; al editar se envía igual (alta conservada,
+            modificación = ahora + usuario de la sesión) pero no se muestra. */}
+        {mode === "create" && (
+          <div className="card-section">
+            <h2 className="card-title">Auditoría</h2>
+            <p className={styles.auditNote}>
+              Estos valores se envían a la API tal como se muestran (UTC).
+            </p>
+            <div className={styles.grid}>
+              <label className="field">
+                <span>DateAdded</span>
+                <input
+                  value={audit.dateAdded ? formatUtc(audit.dateAdded) : "—"}
+                  readOnly
+                />
+              </label>
+              <label className="field">
+                <span>AddedBy</span>
+                <input value={audit.addedBy || "—"} readOnly />
+              </label>
+              <label className="field">
+                <span>UpdatedDate</span>
+                <input value={formatUtc(audit.updatedDate)} readOnly />
+              </label>
+              <label className="field">
+                <span>ModifiedBy</span>
+                <input value={audit.modifiedBy} readOnly />
+              </label>
+            </div>
           </div>
-        </div>
+        )}
 
         <div className={`card-section ${styles.buttons}`}>
           <Link
