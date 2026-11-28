@@ -1,6 +1,8 @@
 // Reglas de normalización y validación de una fila del CSV (ver CLAUDE.md, "Carga CSV",
 // e ia/planes/01-plan-general.md). Funciones puras: sin acceso a BD, fáciles de probar.
 
+import { ISO_UTC_SECONDS_RE, toIsoSeconds, utcDate } from '../common/dates';
+
 export const CSV_COLUMNS = [
   'Id',
   'UpcDescription',
@@ -30,28 +32,7 @@ export type RowResult =
   | { ok: false; reason: string; warnings: string[] };
 
 const UPC_RE = /^\d{12}$/;
-const ISO_UTC_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/;
 const DMY_RE = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/;
-
-/** Construye una fecha UTC solo si los componentes forman una fecha real (descarta 30 de febrero). */
-function utcDate(
-  y: number,
-  mo: number,
-  d: number,
-  h: number,
-  mi: number,
-  s: number,
-): Date | null {
-  const date = new Date(Date.UTC(y, mo - 1, d, h, mi, s));
-  const same =
-    date.getUTCFullYear() === y &&
-    date.getUTCMonth() === mo - 1 &&
-    date.getUTCDate() === d &&
-    date.getUTCHours() === h &&
-    date.getUTCMinutes() === mi &&
-    date.getUTCSeconds() === s;
-  return same ? date : null;
-}
 
 /** Interpreta una fecha del CSV. Devuelve la fecha (o null) y un warning opcional. */
 export function parseCsvDate(
@@ -61,7 +42,7 @@ export function parseCsvDate(
   if (value === '')
     return { date: null, warning: `${field} vacío: se guarda null` };
 
-  let m = ISO_UTC_RE.exec(value);
+  let m = ISO_UTC_SECONDS_RE.exec(value);
   if (m) {
     const date = utcDate(+m[1], +m[2], +m[3], +m[4], +m[5], +m[6]);
     return date
@@ -90,10 +71,6 @@ export function parseCsvDate(
     date: null,
     warning: `${field} "${value}" no cumple ISO 8601 UTC: se guarda null`,
   };
-}
-
-export function toIsoSeconds(date: Date): string {
-  return date.toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
 /**
