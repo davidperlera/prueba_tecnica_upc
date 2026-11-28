@@ -117,6 +117,21 @@ export class ProductsService {
     return toProductResponse(product);
   }
 
+  /** Borrado (contrato: GET /products/:id/delete). Devuelve el producto eliminado. */
+  async remove(
+    id: number,
+  ): Promise<{ message: string; product: ProductResponse }> {
+    const current = await this.prisma.product.findUnique({ where: { id } });
+    if (!current) {
+      throw new NotFoundException(`El producto con id ${id} no existe`);
+    }
+    const deleted = await this.prisma.product.delete({ where: { id } });
+    return {
+      message: `Producto ${id} eliminado`,
+      product: toProductResponse(deleted),
+    };
+  }
+
   /** La subcategoría debe existir dentro de la categoría indicada; si no, 400. */
   private async assertSubCategoryInCategory(
     categoryCode: string,

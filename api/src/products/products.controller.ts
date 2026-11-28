@@ -18,6 +18,16 @@ export class ProductsController {
     return this.productsService.findAll();
   }
 
+  // Contrato: borrado por GET (se usa desde un enlace de la tabla). Solo admin.
+  // Token: Authorization: Bearer o body.token (ver JwtAuthGuard). Riesgo documentado en el README.
+  @Get(':id/delete')
+  @Roles(Role.admin)
+  remove(
+    @Param('id') id: string,
+  ): Promise<{ message: string; product: ProductResponse }> {
+    return this.productsService.remove(parseId(id));
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string): Promise<ProductResponse> {
     return this.productsService.findOne(parseId(id));
