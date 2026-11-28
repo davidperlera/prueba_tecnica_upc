@@ -173,3 +173,19 @@ h1 {
   background: var(--success-soft);
   color: var(--success);
 }
+
+.alert-list {
+  margin: 0.35rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.alert-detail {
+  margin-top: 0.5rem;
+}
+
+.alert-detail pre {
+  max-height: 240px;
+  overflow: auto;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+}
