@@ -10,7 +10,7 @@ Entrega: hoy antes de las 10:00 p. m. (hora de El Salvador). Prioridad absoluta:
 - Entorno del desarrollador: Windows + PowerShell, Docker Desktop (WSL 2).
 
 ## Reglas de seguridad para Claude (OBLIGATORIAS)
-- **NUNCA leas, muestres, edites ni hagas diff de `.env`, `api/.env` ni `web/.env.local`.** Solo puedes leer `.env.example`.
+- **NUNCA leas, muestres, edites ni hagas diff de `.env`, `api/.env` ni `web/.env`.** Solo puedes leer `.env.example`.
 - Para conocer nombres de variables usa `.env.example`. Si necesitas una variable nueva: agrégala a `.env.example` con un valor de ejemplo y **dime** qué agregar a mi `.env`; yo lo hago.
 - No ejecutes comandos que impriman variables de entorno (`env`, `printenv`, `cat .env`, `git diff`/`git show` de esos archivos).
 - En `git add` usa rutas explícitas; nunca `git add .` ni `git add -A`. El `.env` lo commiteo yo.
