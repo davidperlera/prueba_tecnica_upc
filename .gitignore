@@ -2,3 +2,5 @@ node_modules/
 dist/
 .next/
 .env.local
+
+api/src/generated/

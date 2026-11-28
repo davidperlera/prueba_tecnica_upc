@@ -1,0 +1,89 @@
+// Catálogo de Productos UPC: modelo de datos (ver CLAUDE.md, "Modelo de datos")
+// Prisma 7: la URL de conexión se define en prisma.config.ts (DATABASE_URL de api/.env).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  admin
+  manager
+}
+
+enum ImportStatus {
+  loaded
+  duplicate
+  rejected
+}
+
+model Category {
+  id            Int           @id @default(autoincrement())
+  code          String        @unique @db.VarChar(20)
+  subCategories SubCategory[]
+
+  @@map("category")
+}
+
+model SubCategory {
+  id           Int       @id @default(autoincrement())
+  code         String    @db.VarChar(30)
+  categoryCode String    @map("category_code") @db.VarChar(20)
+  category     Category  @relation(fields: [categoryCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
+  products     Product[]
+
+  // Un mismo código de subcategoría podría repetirse en otra categoría.
+  @@unique([categoryCode, code])
+  @@index([categoryCode])
+  @@map("sub_category")
+}
+
+model Product {
+  id              Int         @id @default(autoincrement())
+  // Id del CSV: no es único (Id 2 y 50 se repiten), por eso no es la PK.
+  sourceId        Int?        @map("source_id")
+  // Numérico como pide la prueba; la API lo devuelve como string con padStart(12, '0').
+  upcCode         BigInt      @unique @map("upc_code")
+  upcDescription  String?     @map("upc_description")
+  // FK compuesta a (category_code, code) de sub_category: la BD garantiza
+  // que la subcategoría pertenece a la categoría indicada.
+  categoryCode    String      @map("category_code") @db.VarChar(20)
+  subCategoryCode String      @map("sub_category_code") @db.VarChar(30)
+  subCategory     SubCategory @relation(fields: [categoryCode, subCategoryCode], references: [categoryCode, code], onDelete: Restrict, onUpdate: Cascade)
+  // Timestamptz(0): UTC sin milisegundos. Nullable por fechas inválidas del CSV (Id 115).
+  dateAdded       DateTime?   @map("date_added") @db.Timestamptz(0)
+  updatedDate     DateTime?   @map("updated_date") @db.Timestamptz(0)
+  addedBy         String?     @map("added_by") @db.VarChar(100)
+  modifiedBy      String?     @map("modified_by") @db.VarChar(100)
+
+  @@index([categoryCode, subCategoryCode])
+  @@map("product")
+}
+
+model User {
+  id       Int    @id @default(autoincrement())
+  username String @unique @db.VarChar(100)
+  // Texto legible: lo exige la prueba (soporte debe poder leerla). Riesgo documentado en el README.
+  password String @db.VarChar(100)
+  role     Role
+
+  @@map("app_user")
+}
+
+// Staging de la carga: guarda TODAS las filas del CSV tal como vienen.
+model CsvImportRow {
+  id         Int          @id @default(autoincrement())
+  lineNumber Int          @unique @map("line_number")
+  rawData    Json         @map("raw_data")
+  status     ImportStatus
+  reason     String?
+  importedAt DateTime     @default(now()) @map("imported_at") @db.Timestamptz(0)
+
+  @@index([status])
+  @@map("csv_import_row")
+}
