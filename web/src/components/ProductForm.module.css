@@ -1,8 +1,5 @@
 .form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  max-width: 860px;
+  max-width: 880px;
 }
 
 .grid {
@@ -11,28 +8,18 @@
   gap: 1rem 1.25rem;
 }
 
-.audit {
-  margin: 0;
-  padding: 1rem 1.25rem 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.audit legend {
-  padding: 0 0.4rem;
+.auditNote {
+  margin: -0.5rem 0 1rem;
   font-size: 0.85rem;
-  color: var(--muted);
-}
-
-.audit input {
-  background: var(--bg);
   color: var(--muted);
 }
 
 .buttons {
   display: flex;
+  justify-content: flex-end;
   gap: 0.75rem;
+  background: var(--surface-2);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
 @media (max-width: 640px) {

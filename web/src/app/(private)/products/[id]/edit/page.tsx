@@ -5,6 +5,8 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AdminOnly } from "@/components/AdminOnly";
 import { ErrorAlert } from "@/components/ErrorAlert";
+import { Icon } from "@/components/Icon";
+import { NotFoundCard } from "@/components/NotFoundCard";
 import { ProductForm } from "@/components/ProductForm";
 import { ApiError } from "@/lib/api";
 import { productsApi } from "@/lib/products";
@@ -28,25 +30,36 @@ export default function EditProductPage() {
 
   return (
     <AdminOnly>
-      <section>
-        <p>
-          <Link href={`/products/${id}`}>← Volver al detalle</Link>
-        </p>
-        {error instanceof ApiError && error.status === 404 ? (
-          <>
-            <h1>El producto no existe</h1>
-            <p className="muted">No se encontró ningún producto con id {id}.</p>
-          </>
-        ) : (
-          <>
-            <h1>Editar producto</h1>
-            <ErrorAlert error={error} />
-            {!product && !error && <p className="muted">Cargando producto…</p>}
-            {/* key: re-monta el formulario con los datos cargados. */}
-            {product && <ProductForm key={product.id} mode="edit" product={product} />}
-          </>
-        )}
-      </section>
+      {error instanceof ApiError && error.status === 404 ? (
+        <NotFoundCard id={id} />
+      ) : (
+        <section>
+          <Link href={`/products/${id}`} className="back-link">
+            <Icon name="back" />
+            Volver al detalle
+          </Link>
+          <div className="page-header">
+            <div>
+              <h1>Editar producto</h1>
+              <p>
+                {product ? (
+                  <>
+                    UPC <span className="mono">{product.upcCode}</span> · Id{" "}
+                    {product.id}
+                  </>
+                ) : (
+                  "Cargando producto…"
+                )}
+              </p>
+            </div>
+          </div>
+          <ErrorAlert error={error} />
+          {/* key: re-monta el formulario con los datos cargados. */}
+          {product && (
+            <ProductForm key={product.id} mode="edit" product={product} />
+          )}
+        </section>
+      )}
     </AdminOnly>
   );
 }

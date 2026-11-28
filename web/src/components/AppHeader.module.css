@@ -1,18 +1,73 @@
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(8px);
+  border-bottom: 3px solid var(--accent);
+}
+
+.inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.75rem 1.5rem;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  max-width: 1200px;
+  height: 60px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+.left {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
 }
 
 .brand {
-  font-weight: 700;
-  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   color: var(--text);
+  font-size: 1rem;
+}
+
+.brand:hover {
   text-decoration: none;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #fff;
+}
+
+.nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.nav a {
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.nav a:hover {
+  color: var(--text);
+  background: var(--surface-2);
+  text-decoration: none;
+}
+
+.nav a.active {
+  color: var(--primary-text);
+  background: var(--primary-soft);
 }
 
 .session {
@@ -24,31 +79,48 @@
 .user {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  color: var(--muted);
-  font-size: 0.9rem;
+  gap: 0.6rem;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.userText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.username {
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .role {
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  background: var(--badge-bg);
-  color: var(--badge-text);
+  font-size: 0.72rem;
+  color: var(--muted);
 }
 
 .role[data-role="admin"] {
-  background: var(--primary-soft);
   color: var(--primary);
 }
 
-@media (max-width: 600px) {
-  .header {
-    padding: 0.75rem 1rem;
+@media (max-width: 720px) {
+  .inner {
+    padding: 0 1rem;
   }
-  .user {
+  .nav,
+  .userText,
+  .logoutText {
     display: none;
   }
 }

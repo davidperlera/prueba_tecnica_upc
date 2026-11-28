@@ -36,19 +36,26 @@ function validate(values: Values): FieldErrors {
   const errors: FieldErrors = {};
   const upc = values.upcCode.trim();
   if (!upc) errors.upcCode = "upcCode es obligatorio";
-  else if (!UPC_RE.test(upc)) errors.upcCode = "upcCode debe tener exactamente 12 dígitos";
+  else if (!UPC_RE.test(upc))
+    errors.upcCode = "upcCode debe tener exactamente 12 dígitos";
   if (!values.categoryCode) errors.categoryCode = "categoryCode es obligatorio";
-  if (!values.subCategoryCode) errors.subCategoryCode = "subCategoryCode es obligatorio";
+  if (!values.subCategoryCode)
+    errors.subCategoryCode = "subCategoryCode es obligatorio";
   return errors;
 }
 
 /** Errores 400 de la API → mensaje por campo (detail.fields del filtro global). */
 function fieldErrorsFromApi(err: ApiError): FieldErrors {
-  const detail = (err.body as { detail?: { fields?: { field: string; errors: string[] }[] } })
-    ?.detail;
+  const detail = (
+    err.body as { detail?: { fields?: { field: string; errors: string[] }[] } }
+  )?.detail;
   const errors: FieldErrors = {};
   for (const f of detail?.fields ?? []) {
-    if (["upcCode", "upcDescription", "categoryCode", "subCategoryCode"].includes(f.field)) {
+    if (
+      ["upcCode", "upcDescription", "categoryCode", "subCategoryCode"].includes(
+        f.field,
+      )
+    ) {
       errors[f.field as Field] = f.errors[0];
     }
   }
@@ -77,7 +84,12 @@ export function ProductForm({ mode, product }: Props) {
   const [audit] = useState<Audit>(() => {
     const now = nowIsoUtc();
     return mode === "create"
-      ? { dateAdded: now, addedBy: username, updatedDate: now, modifiedBy: username }
+      ? {
+          dateAdded: now,
+          addedBy: username,
+          updatedDate: now,
+          modifiedBy: username,
+        }
       : {
           dateAdded: product?.dateAdded ?? "",
           addedBy: product?.addedBy ?? "",
@@ -88,10 +100,14 @@ export function ProductForm({ mode, product }: Props) {
 
   const [categories, setCategories] = useState<Category[]>([]);
   // Subcategorías cargadas y la categoría a la que pertenecen (la lista visible se deriva).
-  const [subs, setSubs] = useState<{ categoryCode: string; items: SubCategory[] } | null>(null);
+  const [subs, setSubs] = useState<{
+    categoryCode: string;
+    items: SubCategory[];
+  } | null>(null);
   const subCategories =
     subs && subs.categoryCode === values.categoryCode ? subs.items : [];
-  const loadingSubs = !!values.categoryCode && subs?.categoryCode !== values.categoryCode;
+  const loadingSubs =
+    !!values.categoryCode && subs?.categoryCode !== values.categoryCode;
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<unknown>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -122,7 +138,11 @@ export function ProductForm({ mode, product }: Props) {
   function changeCategory(categoryCode: string) {
     // Al cambiar la categoría se limpia la subcategoría anterior (HU-E3).
     setValues((v) => ({ ...v, categoryCode, subCategoryCode: "" }));
-    setFieldErrors((e) => ({ ...e, categoryCode: undefined, subCategoryCode: undefined }));
+    setFieldErrors((e) => ({
+      ...e,
+      categoryCode: undefined,
+      subCategoryCode: undefined,
+    }));
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -138,7 +158,9 @@ export function ProductForm({ mode, product }: Props) {
     try {
       // HU-02 #5: el Front revisa el listado completo antes de enviar. La API valida igual (409).
       const all = await productsApi.list();
-      const duplicate = all.find((p) => p.upcCode === upcCode && p.id !== product?.id);
+      const duplicate = all.find(
+        (p) => p.upcCode === upcCode && p.id !== product?.id,
+      );
       if (duplicate) {
         setFieldErrors({
           upcCode: `El UPC ya existe en el catálogo (producto ${duplicate.id}: ${duplicate.upcDescription ?? "sin descripción"})`,
@@ -181,107 +203,156 @@ export function ProductForm({ mode, product }: Props) {
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
       <ErrorAlert error={error} />
 
-      <div className={styles.grid}>
-        <label className="field">
-          <span>UpcCode *</span>
-          <input
-            inputMode="numeric"
-            maxLength={12}
-            value={values.upcCode}
-            onChange={(e) => update("upcCode", e.target.value)}
-            placeholder="12 dígitos"
-            aria-invalid={!!fieldErrors.upcCode}
-          />
-          {fieldErrors.upcCode && <span className="field-error">{fieldErrors.upcCode}</span>}
-        </label>
+      <div className="card">
+        <div className="card-section">
+          <h2 className="card-title">Datos del producto</h2>
+          <div className={styles.grid}>
+            <label className="field">
+              <span>
+                UpcCode<span className="required">*</span>
+              </span>
+              <input
+                className="mono"
+                inputMode="numeric"
+                maxLength={12}
+                value={values.upcCode}
+                onChange={(e) => update("upcCode", e.target.value)}
+                placeholder="000000000000"
+                aria-invalid={!!fieldErrors.upcCode}
+              />
+              {fieldErrors.upcCode ? (
+                <span className="field-error">{fieldErrors.upcCode}</span>
+              ) : (
+                <span className="hint">
+                  Exactamente 12 dígitos, único en el catálogo
+                </span>
+              )}
+            </label>
 
-        <label className="field">
-          <span>UpcDescription</span>
-          <input
-            value={values.upcDescription}
-            onChange={(e) => update("upcDescription", e.target.value)}
-            maxLength={500}
-          />
-          {fieldErrors.upcDescription && (
-            <span className="field-error">{fieldErrors.upcDescription}</span>
-          )}
-        </label>
-
-        <label className="field">
-          <span>Categoría *</span>
-          <select
-            value={values.categoryCode}
-            onChange={(e) => changeCategory(e.target.value)}
-            aria-invalid={!!fieldErrors.categoryCode}
-          >
-            <option value="">Selecciona una categoría</option>
-            {categories.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.code}
-              </option>
-            ))}
-          </select>
-          {fieldErrors.categoryCode && (
-            <span className="field-error">{fieldErrors.categoryCode}</span>
-          )}
-        </label>
-
-        <label className="field">
-          <span>SubCategoría *</span>
-          <select
-            value={values.subCategoryCode}
-            onChange={(e) => update("subCategoryCode", e.target.value)}
-            disabled={!values.categoryCode || loadingSubs}
-            aria-invalid={!!fieldErrors.subCategoryCode}
-          >
-            <option value="">
-              {!values.categoryCode
-                ? "Primero elige una categoría"
-                : loadingSubs
-                  ? "Cargando…"
-                  : "Selecciona una subcategoría"}
-            </option>
-            {subCategories.map((s) => (
-              <option key={s.code} value={s.code}>
-                {s.code}
-              </option>
-            ))}
-          </select>
-          {fieldErrors.subCategoryCode && (
-            <span className="field-error">{fieldErrors.subCategoryCode}</span>
-          )}
-        </label>
-      </div>
-
-      <fieldset className={styles.audit}>
-        <legend>Auditoría (se envía tal como se muestra)</legend>
-        <div className={styles.grid}>
-          <label className="field">
-            <span>DateAdded</span>
-            <input value={audit.dateAdded ? formatUtc(audit.dateAdded) : "—"} readOnly />
-          </label>
-          <label className="field">
-            <span>AddedBy</span>
-            <input value={audit.addedBy || "—"} readOnly />
-          </label>
-          <label className="field">
-            <span>UpdatedDate</span>
-            <input value={formatUtc(audit.updatedDate)} readOnly />
-          </label>
-          <label className="field">
-            <span>ModifiedBy</span>
-            <input value={audit.modifiedBy} readOnly />
-          </label>
+            <label className="field">
+              <span>UpcDescription</span>
+              <input
+                value={values.upcDescription}
+                onChange={(e) => update("upcDescription", e.target.value)}
+                maxLength={500}
+                placeholder="Nombre del producto"
+              />
+              {fieldErrors.upcDescription && (
+                <span className="field-error">
+                  {fieldErrors.upcDescription}
+                </span>
+              )}
+            </label>
+          </div>
         </div>
-      </fieldset>
 
-      <div className={styles.buttons}>
-        <button type="submit" className="btn btn-primary" disabled={submitting}>
-          {submitting ? "Guardando…" : mode === "create" ? "Crear producto" : "Guardar cambios"}
-        </button>
-        <Link href={product ? `/products/${product.id}` : "/products"} className="btn btn-secondary">
-          Cancelar
-        </Link>
+        <div className="card-section">
+          <h2 className="card-title">Clasificación</h2>
+          <div className={styles.grid}>
+            <label className="field">
+              <span>
+                Categoría<span className="required">*</span>
+              </span>
+              <select
+                value={values.categoryCode}
+                onChange={(e) => changeCategory(e.target.value)}
+                aria-invalid={!!fieldErrors.categoryCode}
+              >
+                <option value="">Selecciona una categoría</option>
+                {categories.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code}
+                  </option>
+                ))}
+              </select>
+              {fieldErrors.categoryCode && (
+                <span className="field-error">{fieldErrors.categoryCode}</span>
+              )}
+            </label>
+
+            <label className="field">
+              <span>
+                SubCategoría<span className="required">*</span>
+              </span>
+              <select
+                value={values.subCategoryCode}
+                onChange={(e) => update("subCategoryCode", e.target.value)}
+                disabled={!values.categoryCode || loadingSubs}
+                aria-invalid={!!fieldErrors.subCategoryCode}
+              >
+                <option value="">
+                  {!values.categoryCode
+                    ? "Primero elige una categoría"
+                    : loadingSubs
+                      ? "Cargando…"
+                      : "Selecciona una subcategoría"}
+                </option>
+                {subCategories.map((s) => (
+                  <option key={s.code} value={s.code}>
+                    {s.code}
+                  </option>
+                ))}
+              </select>
+              {fieldErrors.subCategoryCode ? (
+                <span className="field-error">
+                  {fieldErrors.subCategoryCode}
+                </span>
+              ) : (
+                <span className="hint">
+                  Solo las subcategorías de la categoría elegida
+                </span>
+              )}
+            </label>
+          </div>
+        </div>
+
+        <div className="card-section">
+          <h2 className="card-title">Auditoría</h2>
+          <p className={styles.auditNote}>
+            Estos valores se envían a la API tal como se muestran (UTC).
+          </p>
+          <div className={styles.grid}>
+            <label className="field">
+              <span>DateAdded</span>
+              <input
+                value={audit.dateAdded ? formatUtc(audit.dateAdded) : "—"}
+                readOnly
+              />
+            </label>
+            <label className="field">
+              <span>AddedBy</span>
+              <input value={audit.addedBy || "—"} readOnly />
+            </label>
+            <label className="field">
+              <span>UpdatedDate</span>
+              <input value={formatUtc(audit.updatedDate)} readOnly />
+            </label>
+            <label className="field">
+              <span>ModifiedBy</span>
+              <input value={audit.modifiedBy} readOnly />
+            </label>
+          </div>
+        </div>
+
+        <div className={`card-section ${styles.buttons}`}>
+          <Link
+            href={product ? `/products/${product.id}` : "/products"}
+            className="btn btn-secondary"
+          >
+            Cancelar
+          </Link>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={submitting}
+          >
+            {submitting
+              ? "Guardando…"
+              : mode === "create"
+                ? "Crear producto"
+                : "Guardar cambios"}
+          </button>
+        </div>
       </div>
     </form>
   );
