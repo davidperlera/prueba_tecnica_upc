@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useAuth } from "@/components/AuthProvider";
 import { ErrorAlert } from "@/components/ErrorAlert";
+import { setFlash } from "@/lib/flash";
 import { ApiError } from "@/lib/api";
 import { formatUtc } from "@/lib/format";
 import { productsApi } from "@/lib/products";
@@ -15,6 +17,24 @@ export default function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [product, setProduct] = useState<Product | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [deleting, setDeleting] = useState(false);
+  const { isAdmin } = useAuth();
+  const router = useRouter();
+
+  async function handleDelete(p: Product) {
+    const label = p.upcDescription ?? "(sin descripción)";
+    if (!window.confirm(`¿Eliminar el producto "${label}" (UPC ${p.upcCode})?`)) return;
+    setError(null);
+    setDeleting(true);
+    try {
+      await productsApi.remove(p.id);
+      setFlash(`Producto "${label}" eliminado.`);
+      router.push("/products");
+    } catch (err) {
+      setError(err);
+      setDeleting(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -53,6 +73,21 @@ export default function ProductDetailPage() {
         <>
           <div className={styles.header}>
             <h1>{product.upcDescription ?? "(sin descripción)"}</h1>
+            {isAdmin && (
+              <div className={styles.actions}>
+                <Link href={`/products/${product.id}/edit`} className="btn btn-secondary">
+                  Editar
+                </Link>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  onClick={() => handleDelete(product)}
+                  disabled={deleting}
+                >
+                  {deleting ? "Eliminando…" : "Eliminar"}
+                </button>
+              </div>
+            )}
           </div>
 
           <dl className={styles.grid}>

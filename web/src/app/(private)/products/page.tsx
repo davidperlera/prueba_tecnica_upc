@@ -2,17 +2,29 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/components/AuthProvider";
 import { ErrorAlert } from "@/components/ErrorAlert";
+import { clearFlash, peekFlash } from "@/lib/flash";
 import { formatUtc } from "@/lib/format";
 import { productsApi } from "@/lib/products";
 import type { Product } from "@/lib/types";
 import styles from "./products.module.css";
 
-/** HU-02 #1 / HU-04 #1: listado de todos los productos del catálogo. */
+/**
+ * HU-02 #1 / HU-04 #1: listado de todos los productos del catálogo.
+ * HU-04 #3: el manager no ve las opciones de crear, editar ni eliminar.
+ */
 export default function ProductsPage() {
+  const { isAdmin } = useAuth();
   const [products, setProducts] = useState<Product[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [query, setQuery] = useState("");
+  const [notice, setNotice] = useState<string | null>(peekFlash);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+
+  // Confirmación de la pantalla anterior (crear / editar / eliminar desde el detalle):
+  // se muestra una sola vez.
+  useEffect(() => clearFlash(), []);
 
   useEffect(() => {
     let active = true;
@@ -24,6 +36,24 @@ export default function ProductsPage() {
       active = false;
     };
   }, []);
+
+  // HU-02 #8: confirmación y, al confirmar, desaparece del listado.
+  async function handleDelete(p: Product) {
+    const label = p.upcDescription ?? "(sin descripción)";
+    if (!window.confirm(`¿Eliminar el producto "${label}" (UPC ${p.upcCode})?`)) return;
+    setError(null);
+    setNotice(null);
+    setDeletingId(p.id);
+    try {
+      await productsApi.remove(p.id);
+      setProducts((list) => list?.filter((x) => x.id !== p.id) ?? null);
+      setNotice(`Producto "${label}" eliminado.`);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -40,8 +70,18 @@ export default function ProductsPage() {
     <section>
       <div className={styles.toolbar}>
         <h1>Productos</h1>
+        {isAdmin && (
+          <Link href="/products/new" className="btn btn-primary">
+            + Nuevo producto
+          </Link>
+        )}
       </div>
 
+      {notice && (
+        <p className="alert alert-success" role="status">
+          {notice}
+        </p>
+      )}
       <ErrorAlert error={error} />
 
       {products === null && !error && <p className="muted">Cargando productos…</p>}
@@ -85,6 +125,19 @@ export default function ProductsPage() {
                     <td className={styles.nowrap}>{formatUtc(p.updatedDate)}</td>
                     <td className={styles.actions}>
                       <Link href={`/products/${p.id}`}>Ver</Link>
+                      {isAdmin && (
+                        <>
+                          <Link href={`/products/${p.id}/edit`}>Editar</Link>
+                          <button
+                            type="button"
+                            className={styles.linkButton}
+                            onClick={() => handleDelete(p)}
+                            disabled={deletingId === p.id}
+                          >
+                            {deletingId === p.id ? "Eliminando…" : "Eliminar"}
+                          </button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))}
