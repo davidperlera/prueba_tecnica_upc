@@ -1,6 +1,27 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import type { JwtPayload } from '../auth/auth.types';
+import { parseIsoUtcSeconds } from '../common/dates';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProductBodyDto } from './dto/product.dto';
 import { ProductResponse, toProductResponse } from './product.mapper';
+
+/** Hora actual truncada a segundos (el contrato no usa milisegundos). */
+function nowSeconds(): Date {
+  const d = new Date();
+  d.setUTCMilliseconds(0);
+  return d;
+}
+
+function toDate(value: string | undefined): Date | undefined {
+  return value === undefined
+    ? undefined
+    : (parseIsoUtcSeconds(value) ?? undefined);
+}
 
 @Injectable()
 export class ProductsService {
@@ -19,5 +40,73 @@ export class ProductsService {
       throw new NotFoundException(`El producto con id ${id} no existe`);
     }
     return toProductResponse(product);
+  }
+
+  async create(
+    dto: ProductBodyDto,
+    user: JwtPayload,
+  ): Promise<ProductResponse> {
+    await this.assertSubCategoryInCategory(
+      dto.categoryCode,
+      dto.subCategoryCode,
+    );
+    const upcCode = BigInt(dto.upcCode);
+    await this.assertUpcAvailable(upcCode, dto.upcCode);
+
+    const now = nowSeconds();
+    const product = await this.prisma.product.create({
+      data: {
+        upcCode,
+        upcDescription: dto.upcDescription ?? null,
+        categoryCode: dto.categoryCode,
+        subCategoryCode: dto.subCategoryCode,
+        // HU-02 #7: el Front envía la auditoría; si viene vacía, la API la completa.
+        dateAdded: toDate(dto.dateAdded) ?? now,
+        addedBy: dto.addedBy ?? user.username,
+        updatedDate: toDate(dto.updatedDate) ?? now,
+        modifiedBy: dto.modifiedBy ?? user.username,
+      },
+    });
+    return toProductResponse(product);
+  }
+
+  /** La subcategoría debe existir dentro de la categoría indicada; si no, 400. */
+  private async assertSubCategoryInCategory(
+    categoryCode: string,
+    subCategoryCode: string,
+  ): Promise<void> {
+    const category = await this.prisma.category.findUnique({
+      where: { code: categoryCode },
+      select: { code: true },
+    });
+    if (!category) {
+      throw new BadRequestException(`La categoría "${categoryCode}" no existe`);
+    }
+    const sub = await this.prisma.subCategory.findUnique({
+      where: { categoryCode_code: { categoryCode, code: subCategoryCode } },
+      select: { id: true },
+    });
+    if (!sub) {
+      throw new BadRequestException(
+        `La subcategoría "${subCategoryCode}" no pertenece a la categoría "${categoryCode}"`,
+      );
+    }
+  }
+
+  /** UPC único en el catálogo (409). excludeId: el propio producto al editar. */
+  private async assertUpcAvailable(
+    upcCode: bigint,
+    raw: string,
+    excludeId?: number,
+  ): Promise<void> {
+    const existing = await this.prisma.product.findUnique({
+      where: { upcCode },
+      select: { id: true },
+    });
+    if (existing && existing.id !== excludeId) {
+      throw new ConflictException(
+        `Ya existe un producto con el UPC ${raw} (id ${existing.id})`,
+      );
+    }
   }
 }
